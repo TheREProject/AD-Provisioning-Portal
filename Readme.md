@@ -27,7 +27,7 @@ At least two hours of manual creation compressed to 10 minutes. Consisting of,
 ## Prerequisites
 - Windows Server with the Active Directory role installed.
 - PowerShell 5.1 or greater
-- A PowerShell Editior (Visual Studio Code is a good choice)
+- A PowerShell Editor (Visual Studio Code is a good choice)
 - A .csv reader (e.g Excel)
 - An HTML Editor (Notepad is technically usable, but Sublime Text is far superior)
 
@@ -53,12 +53,12 @@ At least two hours of manual creation compressed to 10 minutes. Consisting of,
 Procedure
 ==================
 
-1. Run the "OUCreation" and "SecurityGroupCreation" scripts. This will create Active Directory's Top-Level Company OUs and their baseline department neested OUs.
-2. **Optional**: You may create company exclusive OUs and Security Groups.
-3. Run the company specific "OU Data to JSON" Script to grab the company's Department OUs and Security Groups.
+1. Run the [OU Creation](scripts/OU%20Creation.ps1) and [SecurityGroupCreation](scripts/SecurityGroupCreation.ps1) scripts. This will create Active Directory's Top-Level Company OUs and their baseline department nested OUs.
+2. **Optional**: You may create company exclusive OUs and Security Groups (example: [JLU Heroes Group Creation](scripts/JLU%20Heroes%20Group%20Creation.ps1)).
+3. Run the company specific "OU Data to JSON" script (example: [JLU OU Data to JSON](scripts/JLU%20OU%20Data%20to%20JSON.ps1)) to grab the company's Department OUs and Security Groups.
 4. Add the JSON to the company's web portal folder so that it can be read by the site. 
-7. With the JSON loaded in the web form, you are free to input user data for .csv exports. If you forget to generate a password, one will be created for you. 
-8. With this exported .csv data, you can run the company's user creation script. This script will add all imported users into the company's selected OU and assign them to their selected security group.
+5. With the JSON loaded in the web form, you are free to input user data for .csv exports. If you forget to generate a password, one will be created for you. 
+6. With this exported .csv data, you can run the company's user creation script (example: [JLU User Creation](scripts/JLU%20User%20Creation.ps1)). This script will add all imported users into the company's selected OU and assign them to their selected security group.
 
 
 **Technologies Used**
