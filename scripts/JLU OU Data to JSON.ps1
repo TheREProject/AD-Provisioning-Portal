@@ -4,7 +4,7 @@
 $departmentOU = "OU=Justice League,OU=Space Cops,DC=domain,DC=com"
 $groupsOU      = "OU=Justice League,OU=Space Cops,DC=domain,DC=com"
 
-$jsonPath = "Z:\JSONS\JLU\ad-data.json"
+$jsonPath = "Z:\JSONS\JLU\JLU ad-data.json"
 $logPath  = "Z:\Logs\JLU ad-data-export.log"
 
 # ==============================

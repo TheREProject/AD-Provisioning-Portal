@@ -42,8 +42,8 @@ Write-Log "Group provisioning script started"
 Write-Log "Running as: $(whoami)"
 
 try {
-    # Get all Company OUs
-    $companies = Get-ADOrganizationalUnit -SearchBase $baseOU -Filter * |
+    # Get Company OUs only (OneLevel skips the base OU and the department OUs)
+    $companies = Get-ADOrganizationalUnit -SearchBase $baseOU -SearchScope OneLevel -Filter * |
         Select-Object -ExpandProperty DistinguishedName
 
     Write-Log "Found $($companies.Count) company OUs"
