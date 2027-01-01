@@ -166,14 +166,6 @@
             </select>
         </div>
 
-        <div>
-            <label>Generate Temporary Password</label>
-            <button class="secondary-btn" onclick="generatePassword()">
-                Generate Password
-            </button>
-            <div id="passwordStatus" class="status"></div>
-        </div>
-
     </div>
 
     <div>
@@ -196,7 +188,6 @@
                 <th>Security Groups DN</th>
                 <th>Email Address</th>
                 <th>Display Name</th>
-                <th>Password</th>
                 <th>Actions</th>
             </tr>
         </thead>
@@ -208,7 +199,6 @@
 <script>
 
     let users = [];
-    let currentPassword = "";
     let editingIndex = -1;
 
     // ==============================
@@ -274,25 +264,6 @@
     }
 
     // ==============================
-    // PASSWORD GENERATION
-    // ==============================
-    function generatePassword(length = 14) {
-
-        const charset = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*';
-
-        let password = '';
-
-        for (let i = 0; i < length; i++) {
-            password += charset.charAt(Math.floor(Math.random() * charset.length));
-        }
-
-        currentPassword = password;
-
-        document.getElementById('passwordStatus').innerHTML =
-            `<span class="success">Temporary password generated.</span>`;
-    }
-
-    // ==============================
     // GET SELECTED GROUPS
     // ==============================
     function getSelectedGroups() {
@@ -341,10 +312,6 @@
             return;
         }
 
-        if (!currentPassword) {
-            generatePassword();
-        }
-
         const user = {
             firstName,
             lastName,
@@ -352,8 +319,7 @@
             emailAddress,
             displayName,
             departmentDN,
-            securityGroupsDN,
-            password: currentPassword
+            securityGroupsDN
         };
 
         if (editingIndex >= 0) {
@@ -387,7 +353,6 @@
                 <td>${user.securityGroupsDN}</td>
                 <td>${user.emailAddress}</td>
                 <td>${user.displayName}</td>
-                <td>${user.password}</td>
                 <td>
                     <button class="secondary-btn" onclick="editUser(${index})">Edit</button>
                     <button class="danger-btn" onclick="removeUser(${index})">Remove</button>
@@ -411,8 +376,6 @@
         document.getElementById('emailAddress').value = user.emailAddress;
         document.getElementById('displayName').value = user.displayName;
         document.getElementById('departmentSelect').value = user.departmentDN;
-
-        currentPassword = user.password;
 
         document.querySelectorAll('#groupContainer input[type="checkbox"]').forEach(cb => {
             cb.checked = false;
@@ -457,10 +420,6 @@
         document.querySelectorAll('#groupContainer input[type="checkbox"]').forEach(cb => {
             cb.checked = false;
         });
-
-        currentPassword = '';
-
-        document.getElementById('passwordStatus').innerHTML = '';
     }
 
     // ==============================
@@ -500,8 +459,7 @@
             'EmailAddress',
             'DisplayName',
             'DepartmentDN',
-            'SecurityGroupsDN',
-            'Password'
+            'SecurityGroupsDN'
         ];
 
         const csvRows = users.map(user =>
@@ -512,8 +470,7 @@
                 escapeCSV(user.emailAddress),
                 escapeCSV(user.displayName),
                 escapeCSV(user.departmentDN),
-                escapeCSV(user.securityGroupsDN),
-                escapeCSV(user.password)
+                escapeCSV(user.securityGroupsDN)
             ].join(',')
         );
 
@@ -542,4 +499,3 @@
 
 </body>
 </html>
-```

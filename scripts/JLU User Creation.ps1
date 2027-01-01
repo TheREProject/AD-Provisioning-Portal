@@ -5,6 +5,7 @@
 # ========= CONFIG =========
 $csvPath = "Z:\CSVs\User Creation\JLU\users.csv"
 $logPath = "Z:\Logs\JLUuser-provisioning.log"
+$credentialPath = "Z:\Credentials\JLU\temp-passwords-$(Get-Date -Format 'yyyyMMdd-HHmmss').xml"
 
 # ========= LOGGING FUNCTION =========
 function Write-Log {
@@ -19,6 +20,46 @@ function Write-Log {
     $logEntry = "$timestamp [$Level] $Message"
 
     Add-Content -Path $logPath -Value $logEntry
+}
+
+# ========= TEMPORARY PASSWORD FUNCTION =========
+function New-TemporaryPassword {
+
+    param([int]$Length = 16)
+
+    $sets = @(
+        'ABCDEFGHJKLMNPQRSTUVWXYZ',
+        'abcdefghijkmnopqrstuvwxyz',
+        '23456789',
+        '!@#$%^&*'
+    )
+    $all = -join $sets
+    $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+
+    # Returns an unbiased random number from 0 to $Max - 1
+    function Get-RandomIndex([int]$Max) {
+        $byte = New-Object byte[] 1
+        $limit = 256 - (256 % $Max)
+        do { $rng.GetBytes($byte) } while ($byte[0] -ge $limit)
+        return $byte[0] % $Max
+    }
+
+    try {
+        # One character from each set, then fill from all sets
+        $chars = @(foreach ($set in $sets) { $set[(Get-RandomIndex $set.Length)] })
+        while ($chars.Count -lt $Length) { $chars += $all[(Get-RandomIndex $all.Length)] }
+
+        # Shuffle so the first four positions aren't predictable
+        for ($i = $chars.Count - 1; $i -gt 0; $i--) {
+            $j = Get-RandomIndex ($i + 1)
+            $chars[$i], $chars[$j] = $chars[$j], $chars[$i]
+        }
+
+        return -join $chars
+    }
+    finally {
+        $rng.Dispose()
+    }
 }
 
 # ==============================
@@ -43,6 +84,14 @@ try {
     }
 
     Write-Log "CSV located successfully"
+
+    # ========= PREPARE CREDENTIAL FOLDER =========
+    # Checked before any user is created, so no temporary password is lost
+    $credentialDir = Split-Path $credentialPath
+    if (!(Test-Path $credentialDir)) {
+        New-Item -ItemType Directory -Path $credentialDir -Force -ErrorAction Stop | Out-Null
+    }
+    $credentials = @()
 
     # ========= IMPORT CSV =========
     $users = Import-Csv $csvPath
@@ -79,8 +128,7 @@ try {
                 -or -not $user.Username `
                 -or -not $user.DisplayName `
                 -or -not $user.EmailAddress `
-                -or -not $user.DepartmentDN `
-                -or -not $user.Password
+                -or -not $user.DepartmentDN
             ) {
 
                 Write-Log "Missing required fields for $($user.Username)" "ERROR"
@@ -128,6 +176,8 @@ try {
             # ==============================
             # CREATE USER
             # ==============================
+            $securePassword = ConvertTo-SecureString (New-TemporaryPassword) -AsPlainText -Force
+
             New-ADUser `
                 -Name $user.DisplayName `
                 -DisplayName $user.DisplayName `
@@ -137,24 +187,28 @@ try {
                 -UserPrincipalName $user.EmailAddress `
                 -EmailAddress $user.EmailAddress `
                 -Path $ouPath `
-                -AccountPassword (
-                    ConvertTo-SecureString `
-                        $user.Password `
-                        -AsPlainText `
-                        -Force
-                ) `
+                -AccountPassword $securePassword `
                 -Enabled $true `
                 -ChangePasswordAtLogon $true `
                 -ErrorAction Stop
 
             Write-Log "User created successfully: $($user.Username)"
 
+            # Save after each user. Export-Clixml encrypts the password on Windows,
+            # so only this account on this computer can read it back.
+            $credentials += [PSCustomObject]@{
+                Username   = $user.Username
+                Credential = New-Object System.Management.Automation.PSCredential ($user.Username, $securePassword)
+            }
+            $credentials | Export-Clixml -Path $credentialPath -ErrorAction Stop
+
             # ==============================
             # PROCESS GROUPS
             # ==============================
             if ($user.SecurityGroupsDN) {
 
-                $groups = $user.SecurityGroupsDN -split ';'
+                # The web form separates groups with '|'
+                $groups = $user.SecurityGroupsDN -split '\|'
 
                 foreach ($group in $groups) {
 
@@ -211,6 +265,10 @@ try {
 
             Write-Log "Error processing '$($user.Username)': $($_.Exception.Message)" "ERROR"
         }
+    }
+
+    if ($credentials.Count -gt 0) {
+        Write-Log "Temporary passwords for $($credentials.Count) users saved to $credentialPath"
     }
 
     Write-Log "User Provisioning Script Completed Successfully"
