@@ -61,16 +61,16 @@ function Create-OUs {
         try {
             if ($DryRunMode) {
                 Write-Log "[DRY-RUN] Would create Company OU: $company"
-                $CreatedOUs += $companyOU
+                $script:CreatedOUs += $companyOU
             } else {
                 New-ADOrganizationalUnit -Name $company -Path $baseOU -ErrorAction Stop
                 Write-Log "Created Company OU: $company"
-                $CreatedOUs += $companyOU
+                $script:CreatedOUs += $companyOU
             }
         } catch {
             if ($_ -match "The object already exists") {
                 Write-Log "Company OU already exists: $company" -Level "INFO"
-                $ExistingOUs += $companyOU
+                $script:ExistingOUs += $companyOU
             } else {
                 Write-Log "Failed to create Company OU: $company. Error: $_" -Level "ERROR"
             }
@@ -81,16 +81,16 @@ function Create-OUs {
             try {
                 if ($DryRunMode) {
                     Write-Log "[DRY-RUN] Would create Department OU: $dept under $company"
-                    $CreatedOUs += $deptOU
+                    $script:CreatedOUs += $deptOU
                 } else {
                     New-ADOrganizationalUnit -Name $dept -Path $companyOU -ErrorAction Stop
                     Write-Log "Created Department OU: $dept under $company"
-                    $CreatedOUs += $deptOU
+                    $script:CreatedOUs += $deptOU
                 }
             } catch {
                 if ($_ -match "The object already exists") {
                     Write-Log "Department OU already exists: $dept under $company" -Level "INFO"
-                    $ExistingOUs += $deptOU
+                    $script:ExistingOUs += $deptOU
                 } else {
                     Write-Log "Failed to create Department OU: $dept under $company. Error: $_" -Level "ERROR"
                 }
